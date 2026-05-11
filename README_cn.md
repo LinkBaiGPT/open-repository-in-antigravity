@@ -21,8 +21,8 @@ Antigravity: Open repository in Antigravity
 
 | 平台 | 启动方式 |
 | --- | --- |
-| Windows | 优先查找常见 Antigravity 安装路径，找不到时回退到 `antigravity <path>` |
-| macOS | `open -a Antigravity --args <path>` |
+| Windows | 优先查找内置 `bin\antigravity.cmd`，其次查找常见 `Antigravity.exe` 路径，最后通过 `cmd.exe` 回退到 `antigravity <path>` |
+| macOS | 优先查找内置 `Antigravity.app/Contents/Resources/app/bin/antigravity`，找不到时回退到 `open -a Antigravity <path>` |
 
 如果 Antigravity 安装在其他位置，可以手动设置 `antigravityFolderOpener.executablePath`。
 
@@ -65,7 +65,7 @@ npx --yes @vscode/vsce package
 打包后会生成 `.vsix` 文件，例如：
 
 ```text
-open-repository-in-antigravity-0.0.2.vsix
+open-repository-in-antigravity-0.0.3.vsix
 ```
 
 ## 本地安装
@@ -73,19 +73,19 @@ open-repository-in-antigravity-0.0.2.vsix
 安装到 Antigravity：
 
 ```powershell
-antigravity --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
+antigravity --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
 ```
 
 安装到 VS Code：
 
 ```powershell
-code --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
+code --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
 ```
 
 安装到 Cursor：
 
 ```powershell
-cursor --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
+cursor --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
 ```
 
 macOS 也可以使用同样命令，只要当前 shell 能访问对应编辑器命令即可。
@@ -94,5 +94,5 @@ macOS 也可以使用同样命令，只要当前 shell 能访问对应编辑器�
 
 - 扩展会识别普通 `.git` 目录，也会识别 Git worktree 使用的 `.git` 文件。
 - 选中的路径必须真实存在。
-- Windows 下如果安装了 Antigravity 的命令行工具，默认启动会更可靠。
-- macOS 下通常建议保持 `antigravityFolderOpener.executablePath` 为空，让系统通过 `open -a Antigravity` 自动定位应用。
+- Windows 下扩展会优先使用 Antigravity 自带的命令行脚本，因为它比直接启动 `Antigravity.exe` 更可靠地处理文件夹参数。
+- macOS 下通常建议保持 `antigravityFolderOpener.executablePath` 为空，扩展会先尝试内置 CLI，再让系统通过 `open -a Antigravity` 自动定位应用。

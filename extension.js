@@ -5,6 +5,7 @@ const vscode = require("vscode");
 
 const ANTIGRAVITY_APP_NAME = "Antigravity";
 const ANTIGRAVITY_COMMAND = "antigravity";
+const WINDOWS_SCRIPT_EXTENSIONS = new Set([".bat", ".cmd"]);
 
 function activate(context) {
   const disposable = vscode.commands.registerCommand(
@@ -34,11 +35,12 @@ async function openInAntigravity(uri) {
     throw new Error(`No Git repository was found from: ${selectedPath}`);
   }
 
-  const launch = resolveAntigravityLaunch(config);
-  const child = spawn(launch.command, [...launch.args, targetPath], {
+  const launch = resolveAntigravityLaunch(config, targetPath);
+  const child = spawn(launch.command, launch.args, {
     cwd: targetPath,
     detached: true,
-    stdio: "ignore"
+    stdio: "ignore",
+    windowsHide: true
   });
 
   child.on("error", (error) => {
@@ -48,37 +50,51 @@ async function openInAntigravity(uri) {
   child.unref();
 }
 
-function resolveAntigravityLaunch(config) {
+function resolveAntigravityLaunch(config, targetPath) {
   const executablePath = config.get("executablePath", "").trim();
 
   if (process.platform === "darwin") {
     if (!executablePath) {
+      const cliPath = findMacAntigravityCliPath();
+      if (cliPath) {
+        return {
+          command: cliPath,
+          args: [targetPath]
+        };
+      }
+
       return {
         command: "open",
-        args: ["-a", ANTIGRAVITY_APP_NAME, "--args"]
+        args: ["-a", ANTIGRAVITY_APP_NAME, targetPath]
       };
     }
 
     if (executablePath.toLowerCase().endsWith(".app")) {
+      ensureExecutableExists(executablePath);
       return {
         command: "open",
-        args: [executablePath, "--args"]
+        args: ["-a", executablePath, targetPath]
       };
     }
 
     ensureExecutableExists(executablePath);
     return {
       command: executablePath,
-      args: []
+      args: [targetPath]
     };
   }
 
   if (process.platform === "win32" && !executablePath) {
     const defaultPath = findWindowsAntigravityPath();
-    return {
-      command: defaultPath || ANTIGRAVITY_COMMAND,
-      args: []
-    };
+    return createWindowsLaunch(defaultPath || ANTIGRAVITY_COMMAND, targetPath);
+  }
+
+  if (process.platform === "win32" && executablePath) {
+    if (looksLikeFilePath(executablePath)) {
+      ensureExecutableExists(executablePath);
+    }
+
+    return createWindowsLaunch(executablePath, targetPath);
   }
 
   if (executablePath && looksLikeFilePath(executablePath)) {
@@ -87,12 +103,18 @@ function resolveAntigravityLaunch(config) {
 
   return {
     command: executablePath || ANTIGRAVITY_COMMAND,
-    args: []
+    args: [targetPath]
   };
 }
 
 function findWindowsAntigravityPath() {
   const candidates = [
+    path.join(process.env.LOCALAPPDATA || "", "Programs", "Antigravity", "bin", "antigravity.cmd"),
+    path.join(process.env.LOCALAPPDATA || "", "Programs", "Google", "Antigravity", "bin", "antigravity.cmd"),
+    path.join(process.env.ProgramFiles || "", "Antigravity", "bin", "antigravity.cmd"),
+    path.join(process.env.ProgramFiles || "", "Google", "Antigravity", "bin", "antigravity.cmd"),
+    path.join(process.env["ProgramFiles(x86)"] || "", "Antigravity", "bin", "antigravity.cmd"),
+    path.join(process.env["ProgramFiles(x86)"] || "", "Google", "Antigravity", "bin", "antigravity.cmd"),
     path.join(process.env.LOCALAPPDATA || "", "Programs", "Antigravity", "Antigravity.exe"),
     path.join(process.env.LOCALAPPDATA || "", "Programs", "Google", "Antigravity", "Antigravity.exe"),
     path.join(process.env.ProgramFiles || "", "Antigravity", "Antigravity.exe"),
@@ -102,6 +124,34 @@ function findWindowsAntigravityPath() {
   ];
 
   return candidates.find((candidate) => candidate && fs.existsSync(candidate));
+}
+
+function findMacAntigravityCliPath() {
+  const home = process.env.HOME || "";
+  const candidates = [
+    "/Applications/Antigravity.app/Contents/Resources/app/bin/antigravity",
+    path.join(home, "Applications", "Antigravity.app", "Contents", "Resources", "app", "bin", "antigravity")
+  ];
+
+  return candidates.find((candidate) => candidate && fs.existsSync(candidate));
+}
+
+function createWindowsLaunch(commandPath, targetPath) {
+  if (!looksLikeFilePath(commandPath) || WINDOWS_SCRIPT_EXTENSIONS.has(path.extname(commandPath).toLowerCase())) {
+    return {
+      command: process.env.ComSpec || "cmd.exe",
+      args: ["/d", "/s", "/c", `${quoteForCmd(commandPath)} ${quoteForCmd(targetPath)}`]
+    };
+  }
+
+  return {
+    command: commandPath,
+    args: [targetPath]
+  };
+}
+
+function quoteForCmd(value) {
+  return `"${String(value).replace(/"/g, '\\"')}"`;
 }
 
 function looksLikeFilePath(value) {

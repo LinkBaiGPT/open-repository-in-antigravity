@@ -21,8 +21,8 @@ When `antigravityFolderOpener.executablePath` is empty, the extension uses these
 
 | Platform | Launch behavior |
 | --- | --- |
-| Windows | Tries common Antigravity install paths, then falls back to `antigravity <path>` |
-| macOS | `open -a Antigravity --args <path>` |
+| Windows | Tries the bundled `bin\antigravity.cmd`, then common `Antigravity.exe` paths, then falls back to `antigravity <path>` through `cmd.exe` |
+| macOS | Tries the bundled `Antigravity.app/Contents/Resources/app/bin/antigravity`, then falls back to `open -a Antigravity <path>` |
 
 If Antigravity is installed somewhere else, set `antigravityFolderOpener.executablePath` manually.
 
@@ -63,7 +63,7 @@ npx --yes @vscode/vsce package
 The command generates a `.vsix` package, for example:
 
 ```text
-open-repository-in-antigravity-0.0.2.vsix
+open-repository-in-antigravity-0.0.3.vsix
 ```
 
 ## Install Locally
@@ -71,19 +71,19 @@ open-repository-in-antigravity-0.0.2.vsix
 Install into Antigravity:
 
 ```powershell
-antigravity --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
+antigravity --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
 ```
 
 Install into VS Code:
 
 ```powershell
-code --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
+code --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
 ```
 
 Install into Cursor:
 
 ```powershell
-cursor --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
+cursor --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
 ```
 
 On macOS, use the same commands from a shell where the target editor command is available.
@@ -92,5 +92,5 @@ On macOS, use the same commands from a shell where the target editor command is 
 
 - The extension checks for `.git` folders and Git worktree `.git` files.
 - The selected path must exist on disk.
-- On Windows, installing Antigravity's shell command makes the default launch path more reliable.
-- On macOS, leaving the executable path empty is usually the most portable option because `open -a Antigravity` lets macOS locate the app.
+- On Windows, the extension prefers Antigravity's bundled command line script because it understands folder arguments more reliably than launching `Antigravity.exe` directly.
+- On macOS, leaving the executable path empty is usually the most portable option because the extension first tries the bundled CLI and then lets macOS locate the app.

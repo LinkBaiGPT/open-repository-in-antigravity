@@ -2,7 +2,7 @@
   "name": "open-repository-in-antigravity",
   "displayName": "Open repository in Antigravity",
   "description": "Open the selected folder or its Git repository root in Antigravity from the Explorer context menu.",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publisher": "Linkbai",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -54,7 +54,7 @@
         "antigravityFolderOpener.executablePath": {
           "type": "string",
           "default": "",
-          "description": "Optional Antigravity executable path. Leave empty to use the platform default: Windows tries common install paths and then the antigravity command, macOS uses open -a Antigravity."
+          "description": "Optional Antigravity executable path. Leave empty to use the platform default: Windows and macOS prefer the bundled antigravity CLI and fall back to platform app launch."
         },
         "antigravityFolderOpener.openSelectedFolderWhenNoGitRoot": {
           "type": "boolean",
