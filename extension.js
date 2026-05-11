@@ -172,7 +172,8 @@ async function openInAntigravity(targetPath) {
         await spawnPromise("/usr/bin/open", ["-a", "Antigravity", targetPath]);
       }
     } else if (process.platform === "win32") {
-      await spawnPromise("cmd.exe", ["/c", "start", "", "antigravity", targetPath]);
+      const launch = resolveWindowsDefaultLaunch(targetPath);
+      await spawnPromise(launch.command, launch.args, launch.options);
     } else {
       await spawnPromise("antigravity", [targetPath]);
     }
@@ -188,13 +189,64 @@ async function openInAntigravity(targetPath) {
   }
 }
 
-function spawnPromise(command, args) {
+function resolveWindowsDefaultLaunch(targetPath) {
+  const directLaunch = findWindowsAntigravityElectronCli(targetPath);
+  if (directLaunch) {
+    return directLaunch;
+  }
+
+  return {
+    command: "powershell.exe",
+    args: [
+      "-NoProfile",
+      "-WindowStyle",
+      "Hidden",
+      "-Command",
+      "Start-Process -FilePath 'antigravity' -ArgumentList @($args[0]) -WindowStyle Hidden",
+      targetPath
+    ]
+  };
+}
+
+function findWindowsAntigravityElectronCli(targetPath) {
+  const roots = [
+    path.join(process.env.LOCALAPPDATA || "", "Programs", "Antigravity"),
+    path.join(process.env.LOCALAPPDATA || "", "Programs", "Google", "Antigravity"),
+    path.join(process.env.ProgramFiles || "", "Antigravity"),
+    path.join(process.env.ProgramFiles || "", "Google", "Antigravity"),
+    path.join(process.env["ProgramFiles(x86)"] || "", "Antigravity"),
+    path.join(process.env["ProgramFiles(x86)"] || "", "Google", "Antigravity")
+  ];
+
+  for (const root of roots) {
+    const executablePath = path.join(root, "Antigravity.exe");
+    const cliPath = path.join(root, "resources", "app", "out", "cli.js");
+    if (fs.existsSync(executablePath) && fs.existsSync(cliPath)) {
+      return {
+        command: executablePath,
+        args: [cliPath, targetPath],
+        options: {
+          env: {
+            ...process.env,
+            ELECTRON_RUN_AS_NODE: "1",
+            VSCODE_DEV: ""
+          }
+        }
+      };
+    }
+  }
+
+  return null;
+}
+
+function spawnPromise(command, args, extraOptions = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       detached: true,
       stdio: "ignore",
       shell: false,
-      windowsHide: true
+      windowsHide: true,
+      ...extraOptions
     });
 
     child.on("error", reject);

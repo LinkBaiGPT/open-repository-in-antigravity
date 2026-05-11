@@ -2,7 +2,7 @@
   "name": "open-in-antigravity",
   "displayName": "Open In Antigravity",
   "description": "Open the selected folder, file folder, or project root in Antigravity from the Explorer context menu.",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "Linkbai",
   "license": "MIT",
   "icon": "images/icon.png",

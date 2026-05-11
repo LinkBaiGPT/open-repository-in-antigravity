@@ -16,7 +16,7 @@ When both `openInAntigravity.executablePath` and `openInAntigravity.customComman
 
 | Platform | Launch behavior |
 | --- | --- |
-| Windows | `cmd.exe /c start "" antigravity <path>` |
+| Windows | Directly runs Antigravity's Electron CLI entry when installed in a common location; otherwise uses hidden PowerShell `Start-Process` fallback |
 | macOS | First tries `/usr/bin/open -a "Google Antigravity" <path>`, then falls back to `/usr/bin/open -a "Antigravity" <path>` |
 | Linux | `antigravity <path>` |
 
@@ -67,7 +67,7 @@ npx --yes @vscode/vsce package
 The command generates a `.vsix` package, for example:
 
 ```text
-open-in-antigravity-0.0.4.vsix
+open-in-antigravity-0.0.5.vsix
 ```
 
 ## Install Locally
@@ -75,23 +75,23 @@ open-in-antigravity-0.0.4.vsix
 Install into Antigravity:
 
 ```powershell
-antigravity --install-extension .\open-in-antigravity-0.0.4.vsix --force
+antigravity --install-extension .\open-in-antigravity-0.0.5.vsix --force
 ```
 
 Install into VS Code:
 
 ```powershell
-code --install-extension .\open-in-antigravity-0.0.4.vsix --force
+code --install-extension .\open-in-antigravity-0.0.5.vsix --force
 ```
 
 Install into Cursor:
 
 ```powershell
-cursor --install-extension .\open-in-antigravity-0.0.4.vsix --force
+cursor --install-extension .\open-in-antigravity-0.0.5.vsix --force
 ```
 
 ## Notes
 
 - This version aligns its launch behavior with the known working `antigravity-root-tools_allplatform-1.0.0.vsix` package.
-- On Windows, the extension no longer launches `Antigravity.exe` directly or builds a quoted `.cmd` command string. It delegates to `cmd.exe start` so the system `antigravity` command is resolved normally.
+- On Windows, the extension avoids visible `cmd.exe` windows by using Antigravity's Electron CLI entry directly when possible.
 - On macOS, the default app name is `Google Antigravity`, with `Antigravity` as fallback.

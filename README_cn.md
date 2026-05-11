@@ -16,7 +16,7 @@ Open In Antigravity 是一个 VS Code 兼容扩展，可在资源管理器右键
 
 | 平台 | 启动方式 |
 | --- | --- |
-| Windows | `cmd.exe /c start "" antigravity <path>` |
+| Windows | 常见安装路径下直接运行 Antigravity 的 Electron CLI 入口；找不到时使用隐藏 PowerShell `Start-Process` 兜底 |
 | macOS | 先执行 `/usr/bin/open -a "Google Antigravity" <path>`，失败后回退到 `/usr/bin/open -a "Antigravity" <path>` |
 | Linux | `antigravity <path>` |
 
@@ -67,7 +67,7 @@ npx --yes @vscode/vsce package
 打包后会生成 `.vsix` 文件，例如：
 
 ```text
-open-in-antigravity-0.0.4.vsix
+open-in-antigravity-0.0.5.vsix
 ```
 
 ## 本地安装
@@ -75,23 +75,23 @@ open-in-antigravity-0.0.4.vsix
 安装到 Antigravity：
 
 ```powershell
-antigravity --install-extension .\open-in-antigravity-0.0.4.vsix --force
+antigravity --install-extension .\open-in-antigravity-0.0.5.vsix --force
 ```
 
 安装到 VS Code：
 
 ```powershell
-code --install-extension .\open-in-antigravity-0.0.4.vsix --force
+code --install-extension .\open-in-antigravity-0.0.5.vsix --force
 ```
 
 安装到 Cursor：
 
 ```powershell
-cursor --install-extension .\open-in-antigravity-0.0.4.vsix --force
+cursor --install-extension .\open-in-antigravity-0.0.5.vsix --force
 ```
 
 ## 说明
 
 - 这版启动逻辑对齐 `antigravity-root-tools_allplatform-1.0.0.vsix` 的可用实现。
-- Windows 默认不再直接执行 `Antigravity.exe` 或拼接 `.cmd` 完整路径，而是交给 `cmd.exe start` 解析系统里的 `antigravity` 命令。
+- Windows 默认不再打开可见的 `cmd.exe` 窗口，能定位常见安装路径时会直接调用 Antigravity 的 Electron CLI 入口。
 - macOS 默认应用名使用 `Google Antigravity`，并保留 `Antigravity` 兜底。
