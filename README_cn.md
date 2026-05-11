@@ -65,7 +65,7 @@ npx --yes @vscode/vsce package
 打包后会生成 `.vsix` 文件，例如：
 
 ```text
-open-repository-in-antigravity-0.0.1.vsix
+open-repository-in-antigravity-0.0.2.vsix
 ```
 
 ## 本地安装
@@ -73,19 +73,19 @@ open-repository-in-antigravity-0.0.1.vsix
 安装到 Antigravity：
 
 ```powershell
-antigravity --install-extension .\open-repository-in-antigravity-0.0.1.vsix --force
+antigravity --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
 ```
 
 安装到 VS Code：
 
 ```powershell
-code --install-extension .\open-repository-in-antigravity-0.0.1.vsix --force
+code --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
 ```
 
 安装到 Cursor：
 
 ```powershell
-cursor --install-extension .\open-repository-in-antigravity-0.0.1.vsix --force
+cursor --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
 ```
 
 macOS 也可以使用同样命令，只要当前 shell 能访问对应编辑器命令即可。

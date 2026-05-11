@@ -2,7 +2,7 @@
   "name": "open-repository-in-antigravity",
   "displayName": "Open repository in Antigravity",
   "description": "Open the selected folder or its Git repository root in Antigravity from the Explorer context menu.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "Linkbai",
   "license": "MIT",
   "icon": "images/icon.png",

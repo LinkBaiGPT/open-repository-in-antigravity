@@ -63,7 +63,7 @@ npx --yes @vscode/vsce package
 The command generates a `.vsix` package, for example:
 
 ```text
-open-repository-in-antigravity-0.0.1.vsix
+open-repository-in-antigravity-0.0.2.vsix
 ```
 
 ## Install Locally
@@ -71,19 +71,19 @@ open-repository-in-antigravity-0.0.1.vsix
 Install into Antigravity:
 
 ```powershell
-antigravity --install-extension .\open-repository-in-antigravity-0.0.1.vsix --force
+antigravity --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
 ```
 
 Install into VS Code:
 
 ```powershell
-code --install-extension .\open-repository-in-antigravity-0.0.1.vsix --force
+code --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
 ```
 
 Install into Cursor:
 
 ```powershell
-cursor --install-extension .\open-repository-in-antigravity-0.0.1.vsix --force
+cursor --install-extension .\open-repository-in-antigravity-0.0.2.vsix --force
 ```
 
 On macOS, use the same commands from a shell where the target editor command is available.
