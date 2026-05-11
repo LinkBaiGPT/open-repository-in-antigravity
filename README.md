@@ -1,42 +1,40 @@
-# Open repository in Antigravity
+# Open In Antigravity
 
-Open repository in Antigravity is a VS Code-compatible extension that adds an Explorer context menu action for opening the selected Git repository in Antigravity.
-
-It adds an Explorer context menu command:
-
-```text
-Antigravity: Open repository in Antigravity
-```
+Open In Antigravity is a VS Code-compatible extension that opens the selected folder, a file's containing folder, or the detected project root in Antigravity from the Explorer context menu.
 
 ## Features
 
-- Right-click a folder and open the nearest parent Git repository in Antigravity.
-- Right-click a file and open the nearest parent Git repository from its containing folder.
-- If no Git repository is found, optionally open the selected folder directly in Antigravity.
-- Works on Windows and macOS.
+- Open the project root: search upward for `.git`, then fall back to the matching workspace root, then the selected folder.
+- Open the current folder: for files, open the containing folder; for folders, open that folder.
+- Copy the detected project root path.
+- Open a terminal at the detected project root.
+- Supports Windows, macOS, and Linux.
 
 ## Platform Defaults
 
-When `antigravityFolderOpener.executablePath` is empty, the extension uses these defaults:
+When both `openInAntigravity.executablePath` and `openInAntigravity.customCommand` are empty, the extension uses these defaults:
 
 | Platform | Launch behavior |
 | --- | --- |
-| Windows | Tries the bundled `bin\antigravity.cmd`, then common `Antigravity.exe` paths, then falls back to `antigravity <path>` through `cmd.exe` |
-| macOS | Tries the bundled `Antigravity.app/Contents/Resources/app/bin/antigravity`, then falls back to `open -a Antigravity <path>` |
+| Windows | `cmd.exe /c start "" antigravity <path>` |
+| macOS | First tries `/usr/bin/open -a "Google Antigravity" <path>`, then falls back to `/usr/bin/open -a "Antigravity" <path>` |
+| Linux | `antigravity <path>` |
 
-If Antigravity is installed somewhere else, set `antigravityFolderOpener.executablePath` manually.
+If Antigravity is installed under a different command or location, set `customCommand`.
 
-Examples:
+Windows example:
 
 ```json
 {
-  "antigravityFolderOpener.executablePath": "D:\\Apps\\Antigravity\\Antigravity.exe"
+  "openInAntigravity.customCommand": "antigravity \"${path}\""
 }
 ```
 
+macOS example:
+
 ```json
 {
-  "antigravityFolderOpener.executablePath": "/Applications/Antigravity.app"
+  "openInAntigravity.macAppName": "Google Antigravity"
 }
 ```
 
@@ -44,17 +42,23 @@ Examples:
 
 ```json
 {
-  "antigravityFolderOpener.executablePath": "",
-  "antigravityFolderOpener.openSelectedFolderWhenNoGitRoot": true
+  "openInAntigravity.executablePath": "",
+  "openInAntigravity.macAppName": "Google Antigravity",
+  "openInAntigravity.customCommand": "",
+  "openInAntigravity.preferWorkspaceRoot": false,
+  "openInAntigravity.showSuccessMessage": true
 }
 ```
 
-- `antigravityFolderOpener.executablePath`: Optional Antigravity executable path. Leave it empty to use the platform default.
-- `antigravityFolderOpener.openSelectedFolderWhenNoGitRoot`: When enabled, the selected folder is opened even if no Git root is found.
+- `openInAntigravity.executablePath`: Optional Antigravity executable, CLI, or `.app` path.
+- `openInAntigravity.macAppName`: macOS app name used by `open -a`.
+- `openInAntigravity.customCommand`: Custom launch command with `${path}` placeholder support. Overrides default launch logic.
+- `openInAntigravity.preferWorkspaceRoot`: When enabled, prefer workspace root over `.git` root.
+- `openInAntigravity.showSuccessMessage`: Show a success notification after an action runs.
 
 ## Build
 
-From the cloned extension repository, run:
+From the extension repository root, run:
 
 ```powershell
 npx --yes @vscode/vsce package
@@ -63,7 +67,7 @@ npx --yes @vscode/vsce package
 The command generates a `.vsix` package, for example:
 
 ```text
-open-repository-in-antigravity-0.0.3.vsix
+open-in-antigravity-0.0.4.vsix
 ```
 
 ## Install Locally
@@ -71,26 +75,23 @@ open-repository-in-antigravity-0.0.3.vsix
 Install into Antigravity:
 
 ```powershell
-antigravity --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
+antigravity --install-extension .\open-in-antigravity-0.0.4.vsix --force
 ```
 
 Install into VS Code:
 
 ```powershell
-code --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
+code --install-extension .\open-in-antigravity-0.0.4.vsix --force
 ```
 
 Install into Cursor:
 
 ```powershell
-cursor --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
+cursor --install-extension .\open-in-antigravity-0.0.4.vsix --force
 ```
-
-On macOS, use the same commands from a shell where the target editor command is available.
 
 ## Notes
 
-- The extension checks for `.git` folders and Git worktree `.git` files.
-- The selected path must exist on disk.
-- On Windows, the extension prefers Antigravity's bundled command line script because it understands folder arguments more reliably than launching `Antigravity.exe` directly.
-- On macOS, leaving the executable path empty is usually the most portable option because the extension first tries the bundled CLI and then lets macOS locate the app.
+- This version aligns its launch behavior with the known working `antigravity-root-tools_allplatform-1.0.0.vsix` package.
+- On Windows, the extension no longer launches `Antigravity.exe` directly or builds a quoted `.cmd` command string. It delegates to `cmd.exe start` so the system `antigravity` command is resolved normally.
+- On macOS, the default app name is `Google Antigravity`, with `Antigravity` as fallback.

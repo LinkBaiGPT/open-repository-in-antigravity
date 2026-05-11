@@ -1,36 +1,32 @@
-# Open repository in Antigravity
+# Open In Antigravity
 
-Open repository in Antigravity 是一个 VS Code 兼容扩展，可在资源管理器右键菜单中用 Antigravity 打开选中的 Git 仓库。
-
-它会在资源管理器右键菜单中增加命令：
-
-```text
-Antigravity: Open repository in Antigravity
-```
+Open In Antigravity 是一个 VS Code 兼容扩展，可在资源管理器右键菜单中把选中的目录、文件所在目录或所属项目根目录发送到 Antigravity。
 
 ## 功能
 
-- 右键文件夹时，自动向上查找最近的 Git 仓库根目录并用 Antigravity 打开。
-- 右键文件时，从该文件所在目录开始向上查找最近的 Git 仓库根目录。
-- 找不到 Git 仓库时，可以选择仍然用 Antigravity 打开当前选中的文件夹。
-- 支持 Windows 和 macOS。
+- 打开所属项目根目录：优先向上查找 `.git` 根目录，找不到时使用当前 workspace 根目录，最后使用选中目录。
+- 打开当前文件夹：文件右键时打开文件所在目录，文件夹右键时打开该文件夹。
+- 复制所属项目根目录路径。
+- 在所属项目根目录打开终端。
+- 支持 Windows、macOS 和 Linux。
 
 ## 平台默认行为
 
-当 `antigravityFolderOpener.executablePath` 为空时，扩展会自动使用以下默认启动方式：
+当 `openInAntigravity.executablePath` 和 `openInAntigravity.customCommand` 都为空时，扩展使用以下默认启动方式：
 
 | 平台 | 启动方式 |
 | --- | --- |
-| Windows | 优先查找内置 `bin\antigravity.cmd`，其次查找常见 `Antigravity.exe` 路径，最后通过 `cmd.exe` 回退到 `antigravity <path>` |
-| macOS | 优先查找内置 `Antigravity.app/Contents/Resources/app/bin/antigravity`，找不到时回退到 `open -a Antigravity <path>` |
+| Windows | `cmd.exe /c start "" antigravity <path>` |
+| macOS | 先执行 `/usr/bin/open -a "Google Antigravity" <path>`，失败后回退到 `/usr/bin/open -a "Antigravity" <path>` |
+| Linux | `antigravity <path>` |
 
-如果 Antigravity 安装在其他位置，可以手动设置 `antigravityFolderOpener.executablePath`。
+如果 Antigravity 安装位置或命令名不同，可以设置 `customCommand`。
 
 Windows 示例：
 
 ```json
 {
-  "antigravityFolderOpener.executablePath": "D:\\Apps\\Antigravity\\Antigravity.exe"
+  "openInAntigravity.customCommand": "antigravity \"${path}\""
 }
 ```
 
@@ -38,7 +34,7 @@ macOS 示例：
 
 ```json
 {
-  "antigravityFolderOpener.executablePath": "/Applications/Antigravity.app"
+  "openInAntigravity.macAppName": "Google Antigravity"
 }
 ```
 
@@ -46,17 +42,23 @@ macOS 示例：
 
 ```json
 {
-  "antigravityFolderOpener.executablePath": "",
-  "antigravityFolderOpener.openSelectedFolderWhenNoGitRoot": true
+  "openInAntigravity.executablePath": "",
+  "openInAntigravity.macAppName": "Google Antigravity",
+  "openInAntigravity.customCommand": "",
+  "openInAntigravity.preferWorkspaceRoot": false,
+  "openInAntigravity.showSuccessMessage": true
 }
 ```
 
-- `antigravityFolderOpener.executablePath`：可选的 Antigravity 可执行文件路径。留空时使用平台默认方式。
-- `antigravityFolderOpener.openSelectedFolderWhenNoGitRoot`：找不到 Git 仓库根目录时，是否仍然打开当前选中的文件夹。
+- `openInAntigravity.executablePath`：可选的 Antigravity 可执行文件、CLI 或 `.app` 路径。
+- `openInAntigravity.macAppName`：macOS 上 `open -a` 使用的应用名称。
+- `openInAntigravity.customCommand`：自定义启动命令，支持 `${path}` 占位符；设置后会覆盖默认启动逻辑。
+- `openInAntigravity.preferWorkspaceRoot`：设为 `true` 时优先打开 workspace 根目录，而不是 `.git` 根目录。
+- `openInAntigravity.showSuccessMessage`：执行后是否显示成功提示。
 
 ## 打包
 
-在克隆后的扩展仓库根目录执行：
+在扩展仓库根目录执行：
 
 ```powershell
 npx --yes @vscode/vsce package
@@ -65,7 +67,7 @@ npx --yes @vscode/vsce package
 打包后会生成 `.vsix` 文件，例如：
 
 ```text
-open-repository-in-antigravity-0.0.3.vsix
+open-in-antigravity-0.0.4.vsix
 ```
 
 ## 本地安装
@@ -73,26 +75,23 @@ open-repository-in-antigravity-0.0.3.vsix
 安装到 Antigravity：
 
 ```powershell
-antigravity --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
+antigravity --install-extension .\open-in-antigravity-0.0.4.vsix --force
 ```
 
 安装到 VS Code：
 
 ```powershell
-code --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
+code --install-extension .\open-in-antigravity-0.0.4.vsix --force
 ```
 
 安装到 Cursor：
 
 ```powershell
-cursor --install-extension .\open-repository-in-antigravity-0.0.3.vsix --force
+cursor --install-extension .\open-in-antigravity-0.0.4.vsix --force
 ```
-
-macOS 也可以使用同样命令，只要当前 shell 能访问对应编辑器命令即可。
 
 ## 说明
 
-- 扩展会识别普通 `.git` 目录，也会识别 Git worktree 使用的 `.git` 文件。
-- 选中的路径必须真实存在。
-- Windows 下扩展会优先使用 Antigravity 自带的命令行脚本，因为它比直接启动 `Antigravity.exe` 更可靠地处理文件夹参数。
-- macOS 下通常建议保持 `antigravityFolderOpener.executablePath` 为空，扩展会先尝试内置 CLI，再让系统通过 `open -a Antigravity` 自动定位应用。
+- 这版启动逻辑对齐 `antigravity-root-tools_allplatform-1.0.0.vsix` 的可用实现。
+- Windows 默认不再直接执行 `Antigravity.exe` 或拼接 `.cmd` 完整路径，而是交给 `cmd.exe start` 解析系统里的 `antigravity` 命令。
+- macOS 默认应用名使用 `Google Antigravity`，并保留 `Antigravity` 兜底。

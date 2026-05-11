@@ -1,19 +1,19 @@
 {
-  "name": "open-repository-in-antigravity",
-  "displayName": "Open repository in Antigravity",
-  "description": "Open the selected folder or its Git repository root in Antigravity from the Explorer context menu.",
-  "version": "0.0.3",
+  "name": "open-in-antigravity",
+  "displayName": "Open In Antigravity",
+  "description": "Open the selected folder, file folder, or project root in Antigravity from the Explorer context menu.",
+  "version": "0.0.4",
   "publisher": "Linkbai",
   "license": "MIT",
   "icon": "images/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/LinkBaiGPT/open-repository-in-antigravity.git"
+    "url": "https://github.com/LinkBaiGPT/open-in-antigravity.git"
   },
   "bugs": {
-    "url": "https://github.com/LinkBaiGPT/open-repository-in-antigravity/issues"
+    "url": "https://github.com/LinkBaiGPT/open-in-antigravity/issues"
   },
-  "homepage": "https://github.com/LinkBaiGPT/open-repository-in-antigravity#readme",
+  "homepage": "https://github.com/LinkBaiGPT/open-in-antigravity#readme",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -28,38 +28,104 @@
     "explorer"
   ],
   "activationEvents": [
-    "onCommand:antigravityFolderOpener.openInAntigravity"
+    "onCommand:openInAntigravity.openProjectRoot",
+    "onCommand:openInAntigravity.openCurrentFolder",
+    "onCommand:openInAntigravity.copyProjectRootPath",
+    "onCommand:openInAntigravity.openTerminalAtProjectRoot"
   ],
   "main": "./extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "antigravityFolderOpener.openInAntigravity",
-        "title": "Open repository in Antigravity",
+        "command": "openInAntigravity.openProjectRoot",
+        "title": "Open In Antigravity: 打开所属项目根目录",
         "category": "Antigravity",
         "icon": "$(rocket)"
+      },
+      {
+        "command": "openInAntigravity.openCurrentFolder",
+        "title": "Open In Antigravity: 打开当前文件夹",
+        "category": "Antigravity",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "openInAntigravity.copyProjectRootPath",
+        "title": "复制所属项目根目录路径",
+        "category": "Antigravity",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "openInAntigravity.openTerminalAtProjectRoot",
+        "title": "在项目根目录打开终端",
+        "category": "Antigravity",
+        "icon": "$(terminal)"
       }
     ],
     "menus": {
       "explorer/context": [
         {
-          "command": "antigravityFolderOpener.openInAntigravity",
-          "group": "navigation@91"
+          "command": "openInAntigravity.openProjectRoot",
+          "when": "resourceScheme == file",
+          "group": "navigation@100"
+        },
+        {
+          "command": "openInAntigravity.openCurrentFolder",
+          "when": "resourceScheme == file",
+          "group": "navigation@101"
+        },
+        {
+          "command": "openInAntigravity.copyProjectRootPath",
+          "when": "resourceScheme == file",
+          "group": "navigation@102"
+        },
+        {
+          "command": "openInAntigravity.openTerminalAtProjectRoot",
+          "when": "resourceScheme == file",
+          "group": "navigation@103"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "openInAntigravity.openProjectRoot"
+        },
+        {
+          "command": "openInAntigravity.openCurrentFolder"
+        },
+        {
+          "command": "openInAntigravity.copyProjectRootPath"
+        },
+        {
+          "command": "openInAntigravity.openTerminalAtProjectRoot"
         }
       ]
     },
     "configuration": {
-      "title": "Open repository in Antigravity",
+      "title": "Open In Antigravity",
       "properties": {
-        "antigravityFolderOpener.executablePath": {
+        "openInAntigravity.executablePath": {
           "type": "string",
           "default": "",
-          "description": "Optional Antigravity executable path. Leave empty to use the platform default: Windows and macOS prefer the bundled antigravity CLI and fall back to platform app launch."
+          "description": "Optional absolute path of Antigravity executable, CLI, or .app bundle. Leave empty to use platform defaults."
         },
-        "antigravityFolderOpener.openSelectedFolderWhenNoGitRoot": {
+        "openInAntigravity.macAppName": {
+          "type": "string",
+          "default": "Google Antigravity",
+          "description": "macOS app name used by open -a <appName> <folder>. Change to Antigravity if your installed app uses that name."
+        },
+        "openInAntigravity.customCommand": {
+          "type": "string",
+          "default": "",
+          "description": "Optional custom shell command. Supports ${path}. Example: antigravity \"${path}\". If set, it overrides all default opening logic."
+        },
+        "openInAntigravity.preferWorkspaceRoot": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, use VS Code workspace folder as project root before searching for .git. Default false means .git root has priority."
+        },
+        "openInAntigravity.showSuccessMessage": {
           "type": "boolean",
           "default": true,
-          "description": "Open the selected folder when no Git repository root can be found."
+          "description": "Show a notification after running an action."
         }
       }
     }

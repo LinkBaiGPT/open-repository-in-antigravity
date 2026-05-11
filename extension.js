@@ -1,223 +1,234 @@
 const fs = require("fs");
 const path = require("path");
-const { spawn } = require("child_process");
+const { spawn, exec } = require("child_process");
 const vscode = require("vscode");
 
-const ANTIGRAVITY_APP_NAME = "Antigravity";
-const ANTIGRAVITY_COMMAND = "antigravity";
-const WINDOWS_SCRIPT_EXTENSIONS = new Set([".bat", ".cmd"]);
+const CONFIG_SECTION = "openInAntigravity";
+const COMMANDS = {
+  openProjectRoot: "openInAntigravity.openProjectRoot",
+  openCurrentFolder: "openInAntigravity.openCurrentFolder",
+  copyProjectRootPath: "openInAntigravity.copyProjectRootPath",
+  openTerminalAtProjectRoot: "openInAntigravity.openTerminalAtProjectRoot"
+};
 
 function activate(context) {
-  const disposable = vscode.commands.registerCommand(
-    "antigravityFolderOpener.openInAntigravity",
-    async (uri) => {
-      try {
-        await openInAntigravity(uri);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        vscode.window.showErrorMessage(`Failed to open Antigravity: ${message}`);
+  context.subscriptions.push(
+    vscode.commands.registerCommand(COMMANDS.openProjectRoot, async (uri) => {
+      const selected = getSelectedFolder(uri);
+      if (!selected) {
+        return;
       }
-    }
+
+      const root = getProjectRoot(selected);
+      await openInAntigravity(root);
+    }),
+    vscode.commands.registerCommand(COMMANDS.openCurrentFolder, async (uri) => {
+      const selected = getSelectedFolder(uri);
+      if (!selected) {
+        return;
+      }
+
+      await openInAntigravity(selected);
+    }),
+    vscode.commands.registerCommand(COMMANDS.copyProjectRootPath, async (uri) => {
+      const selected = getSelectedFolder(uri);
+      if (!selected) {
+        return;
+      }
+
+      const root = getProjectRoot(selected);
+      await vscode.env.clipboard.writeText(root);
+      info(`已复制项目根目录: ${root}`);
+    }),
+    vscode.commands.registerCommand(COMMANDS.openTerminalAtProjectRoot, async (uri) => {
+      const selected = getSelectedFolder(uri);
+      if (!selected) {
+        return;
+      }
+
+      const root = getProjectRoot(selected);
+      const terminal = vscode.window.createTerminal({ name: "Project Root", cwd: root });
+      terminal.show();
+      info(`已在终端打开项目根目录: ${root}`);
+    })
   );
-
-  context.subscriptions.push(disposable);
 }
 
-async function openInAntigravity(uri) {
-  const selectedPath = await resolveSelectedPath(uri);
-  const config = vscode.workspace.getConfiguration("antigravityFolderOpener");
+function deactivate() {}
 
-  const gitRoot = findGitRoot(selectedPath);
-  const openSelectedFolder = config.get("openSelectedFolderWhenNoGitRoot", true);
-  const targetPath = gitRoot || (openSelectedFolder ? selectedPath : undefined);
+function getSelectedFolder(uri) {
+  let fsPath = uri && uri.fsPath;
 
-  if (!targetPath) {
-    throw new Error(`No Git repository was found from: ${selectedPath}`);
+  if (!fsPath && vscode.window.activeTextEditor) {
+    fsPath = vscode.window.activeTextEditor.document.uri.fsPath;
   }
 
-  const launch = resolveAntigravityLaunch(config, targetPath);
-  const child = spawn(launch.command, launch.args, {
-    cwd: targetPath,
-    detached: true,
-    stdio: "ignore",
-    windowsHide: true
-  });
+  if (!fsPath && vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0) {
+    fsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
+  }
 
-  child.on("error", (error) => {
-    vscode.window.showErrorMessage(`Failed to launch Antigravity: ${error.message}`);
-  });
+  if (!fsPath) {
+    vscode.window.showWarningMessage("没有找到可打开的文件夹。请在资源管理器中右键一个文件夹。");
+    return null;
+  }
 
-  child.unref();
+  try {
+    const stat = fs.statSync(fsPath);
+    return stat.isDirectory() ? path.resolve(fsPath) : path.dirname(path.resolve(fsPath));
+  } catch (_) {
+    vscode.window.showWarningMessage(`路径不存在: ${fsPath}`);
+    return null;
+  }
 }
 
-function resolveAntigravityLaunch(config, targetPath) {
-  const executablePath = config.get("executablePath", "").trim();
+function getProjectRoot(selectedFolder) {
+  const cfg = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  const preferWorkspaceRoot = cfg.get("preferWorkspaceRoot", false);
+  const workspaceRoot = getWorkspaceRootForPath(selectedFolder);
+  const gitRoot = findGitRoot(selectedFolder);
 
-  if (process.platform === "darwin") {
-    if (!executablePath) {
-      const cliPath = findMacAntigravityCliPath();
-      if (cliPath) {
-        return {
-          command: cliPath,
-          args: [targetPath]
-        };
+  if (preferWorkspaceRoot && workspaceRoot) {
+    return workspaceRoot;
+  }
+
+  if (gitRoot) {
+    return gitRoot;
+  }
+
+  if (workspaceRoot) {
+    return workspaceRoot;
+  }
+
+  return selectedFolder;
+}
+
+function getWorkspaceRootForPath(folder) {
+  const workspaceFolders = vscode.workspace.workspaceFolders || [];
+  const normalized = normalizePath(folder);
+  let best = null;
+
+  for (const workspaceFolder of workspaceFolders) {
+    const workspacePath = normalizePath(workspaceFolder.uri.fsPath);
+    if (normalized === workspacePath || normalized.startsWith(workspacePath + path.sep)) {
+      if (!best || workspacePath.length > best.length) {
+        best = workspaceFolder.uri.fsPath;
       }
-
-      return {
-        command: "open",
-        args: ["-a", ANTIGRAVITY_APP_NAME, targetPath]
-      };
     }
-
-    if (executablePath.toLowerCase().endsWith(".app")) {
-      ensureExecutableExists(executablePath);
-      return {
-        command: "open",
-        args: ["-a", executablePath, targetPath]
-      };
-    }
-
-    ensureExecutableExists(executablePath);
-    return {
-      command: executablePath,
-      args: [targetPath]
-    };
   }
 
-  if (process.platform === "win32" && !executablePath) {
-    const defaultPath = findWindowsAntigravityPath();
-    return createWindowsLaunch(defaultPath || ANTIGRAVITY_COMMAND, targetPath);
-  }
-
-  if (process.platform === "win32" && executablePath) {
-    if (looksLikeFilePath(executablePath)) {
-      ensureExecutableExists(executablePath);
-    }
-
-    return createWindowsLaunch(executablePath, targetPath);
-  }
-
-  if (executablePath && looksLikeFilePath(executablePath)) {
-    ensureExecutableExists(executablePath);
-  }
-
-  return {
-    command: executablePath || ANTIGRAVITY_COMMAND,
-    args: [targetPath]
-  };
+  return best;
 }
 
-function findWindowsAntigravityPath() {
-  const candidates = [
-    path.join(process.env.LOCALAPPDATA || "", "Programs", "Antigravity", "bin", "antigravity.cmd"),
-    path.join(process.env.LOCALAPPDATA || "", "Programs", "Google", "Antigravity", "bin", "antigravity.cmd"),
-    path.join(process.env.ProgramFiles || "", "Antigravity", "bin", "antigravity.cmd"),
-    path.join(process.env.ProgramFiles || "", "Google", "Antigravity", "bin", "antigravity.cmd"),
-    path.join(process.env["ProgramFiles(x86)"] || "", "Antigravity", "bin", "antigravity.cmd"),
-    path.join(process.env["ProgramFiles(x86)"] || "", "Google", "Antigravity", "bin", "antigravity.cmd"),
-    path.join(process.env.LOCALAPPDATA || "", "Programs", "Antigravity", "Antigravity.exe"),
-    path.join(process.env.LOCALAPPDATA || "", "Programs", "Google", "Antigravity", "Antigravity.exe"),
-    path.join(process.env.ProgramFiles || "", "Antigravity", "Antigravity.exe"),
-    path.join(process.env.ProgramFiles || "", "Google", "Antigravity", "Antigravity.exe"),
-    path.join(process.env["ProgramFiles(x86)"] || "", "Antigravity", "Antigravity.exe"),
-    path.join(process.env["ProgramFiles(x86)"] || "", "Google", "Antigravity", "Antigravity.exe")
-  ];
-
-  return candidates.find((candidate) => candidate && fs.existsSync(candidate));
-}
-
-function findMacAntigravityCliPath() {
-  const home = process.env.HOME || "";
-  const candidates = [
-    "/Applications/Antigravity.app/Contents/Resources/app/bin/antigravity",
-    path.join(home, "Applications", "Antigravity.app", "Contents", "Resources", "app", "bin", "antigravity")
-  ];
-
-  return candidates.find((candidate) => candidate && fs.existsSync(candidate));
-}
-
-function createWindowsLaunch(commandPath, targetPath) {
-  if (!looksLikeFilePath(commandPath) || WINDOWS_SCRIPT_EXTENSIONS.has(path.extname(commandPath).toLowerCase())) {
-    return {
-      command: process.env.ComSpec || "cmd.exe",
-      args: ["/d", "/s", "/c", `${quoteForCmd(commandPath)} ${quoteForCmd(targetPath)}`]
-    };
-  }
-
-  return {
-    command: commandPath,
-    args: [targetPath]
-  };
-}
-
-function quoteForCmd(value) {
-  return `"${String(value).replace(/"/g, '\\"')}"`;
-}
-
-function looksLikeFilePath(value) {
-  return path.isAbsolute(value) || value.includes("\\") || value.includes("/");
-}
-
-function ensureExecutableExists(executablePath) {
-  if (!fs.existsSync(executablePath)) {
-    throw new Error(`Antigravity executable was not found: ${executablePath}`);
-  }
-}
-
-async function resolveSelectedPath(uri) {
-  if (uri && uri.fsPath) {
-    return resolveDirectoryForGitSearch(uri.fsPath);
-  }
-
-  const folder = vscode.workspace.workspaceFolders?.[0];
-  if (folder) {
-    return resolveDirectoryForGitSearch(folder.uri.fsPath);
-  }
-
-  throw new Error("No folder was selected and no workspace is open.");
-}
-
-function resolveDirectoryForGitSearch(filePath) {
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`Path does not exist: ${filePath}`);
-  }
-
-  const stat = fs.statSync(filePath);
-  if (stat.isDirectory()) {
-    return path.resolve(filePath);
-  }
-
-  return path.dirname(path.resolve(filePath));
-}
-
-function findGitRoot(startPath) {
-  let current = path.resolve(startPath);
+function findGitRoot(startDir) {
+  let current = path.resolve(startDir);
 
   while (true) {
-    if (isGitRoot(current)) {
+    if (fs.existsSync(path.join(current, ".git"))) {
       return current;
     }
 
     const parent = path.dirname(current);
     if (parent === current) {
-      return undefined;
+      return null;
     }
 
     current = parent;
   }
 }
 
-function isGitRoot(directory) {
-  const dotGit = path.join(directory, ".git");
-  if (!fs.existsSync(dotGit)) {
-    return false;
-  }
-
-  const stat = fs.statSync(dotGit);
-  return stat.isDirectory() || stat.isFile();
+function normalizePath(value) {
+  return path.resolve(value);
 }
 
-function deactivate() {}
+async function openInAntigravity(targetPath) {
+  const cfg = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  const customCommand = cfg.get("customCommand", "").trim();
+  const executablePath = cfg.get("executablePath", "").trim();
+  const macAppName = cfg.get("macAppName", "Google Antigravity").trim() || "Google Antigravity";
+
+  try {
+    if (customCommand) {
+      const command = customCommand.replaceAll("${path}", shellQuote(targetPath));
+      await execPromise(command);
+      info(`已发送到 Antigravity: ${targetPath}`);
+      return;
+    }
+
+    if (executablePath) {
+      if (process.platform === "darwin" && executablePath.endsWith(".app")) {
+        await spawnPromise("/usr/bin/open", ["-a", executablePath, targetPath]);
+      } else {
+        await spawnPromise(executablePath, [targetPath]);
+      }
+
+      info(`已发送到 Antigravity: ${targetPath}`);
+      return;
+    }
+
+    if (process.platform === "darwin") {
+      try {
+        await spawnPromise("/usr/bin/open", ["-a", macAppName, targetPath]);
+      } catch (_) {
+        await spawnPromise("/usr/bin/open", ["-a", "Antigravity", targetPath]);
+      }
+    } else if (process.platform === "win32") {
+      await spawnPromise("cmd.exe", ["/c", "start", "", "antigravity", targetPath]);
+    } else {
+      await spawnPromise("antigravity", [targetPath]);
+    }
+
+    info(`已发送到 Antigravity: ${targetPath}`);
+  } catch (_) {
+    const message = `无法自动打开 Antigravity。请在设置里配置 openInAntigravity.executablePath 或 openInAntigravity.customCommand。目标路径: ${targetPath}`;
+    vscode.window.showErrorMessage(message, "复制路径").then(async (choice) => {
+      if (choice === "复制路径") {
+        await vscode.env.clipboard.writeText(targetPath);
+      }
+    });
+  }
+}
+
+function spawnPromise(command, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      detached: true,
+      stdio: "ignore",
+      shell: false,
+      windowsHide: true
+    });
+
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0 || code === null) {
+        resolve();
+      } else {
+        reject(new Error(`${command} exited with code ${code}`));
+      }
+    });
+    child.unref();
+  });
+}
+
+function execPromise(command) {
+  return new Promise((resolve, reject) => {
+    exec(command, (error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function shellQuote(value) {
+  if (process.platform === "win32") {
+    return `"${String(value).replace(/"/g, '\\"')}"`;
+  }
+
+  return `'${String(value).replace(/'/g, "'\\''")}'`;
+}
+
+function info(message) {
+  const cfg = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  if (cfg.get("showSuccessMessage", true)) {
+    vscode.window.showInformationMessage(message);
+  }
+}
 
 module.exports = {
   activate,
