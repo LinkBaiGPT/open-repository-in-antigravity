@@ -5,15 +5,12 @@ const vscode = require("vscode");
 
 const CONFIG_SECTION = "openInAntigravity";
 const COMMANDS = {
-  openProjectRoot: "openInAntigravity.openProjectRoot",
-  openCurrentFolder: "openInAntigravity.openCurrentFolder",
-  copyProjectRootPath: "openInAntigravity.copyProjectRootPath",
-  openTerminalAtProjectRoot: "openInAntigravity.openTerminalAtProjectRoot"
+  open: "openInAntigravity.open"
 };
 
 function activate(context) {
   context.subscriptions.push(
-    vscode.commands.registerCommand(COMMANDS.openProjectRoot, async (uri) => {
+    vscode.commands.registerCommand(COMMANDS.open, async (uri) => {
       const selected = getSelectedFolder(uri);
       if (!selected) {
         return;
@@ -21,35 +18,6 @@ function activate(context) {
 
       const root = getProjectRoot(selected);
       await openInAntigravity(root);
-    }),
-    vscode.commands.registerCommand(COMMANDS.openCurrentFolder, async (uri) => {
-      const selected = getSelectedFolder(uri);
-      if (!selected) {
-        return;
-      }
-
-      await openInAntigravity(selected);
-    }),
-    vscode.commands.registerCommand(COMMANDS.copyProjectRootPath, async (uri) => {
-      const selected = getSelectedFolder(uri);
-      if (!selected) {
-        return;
-      }
-
-      const root = getProjectRoot(selected);
-      await vscode.env.clipboard.writeText(root);
-      info(`已复制项目根目录: ${root}`);
-    }),
-    vscode.commands.registerCommand(COMMANDS.openTerminalAtProjectRoot, async (uri) => {
-      const selected = getSelectedFolder(uri);
-      if (!selected) {
-        return;
-      }
-
-      const root = getProjectRoot(selected);
-      const terminal = vscode.window.createTerminal({ name: "Project Root", cwd: root });
-      terminal.show();
-      info(`已在终端打开项目根目录: ${root}`);
     })
   );
 }

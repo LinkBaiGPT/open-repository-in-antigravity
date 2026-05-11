@@ -2,7 +2,7 @@
   "name": "open-in-antigravity",
   "displayName": "Open In Antigravity",
   "description": "Open the selected folder, file folder, or project root in Antigravity from the Explorer context menu.",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "publisher": "Linkbai",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -28,74 +28,29 @@
     "explorer"
   ],
   "activationEvents": [
-    "onCommand:openInAntigravity.openProjectRoot",
-    "onCommand:openInAntigravity.openCurrentFolder",
-    "onCommand:openInAntigravity.copyProjectRootPath",
-    "onCommand:openInAntigravity.openTerminalAtProjectRoot"
+    "onCommand:openInAntigravity.open"
   ],
   "main": "./extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "openInAntigravity.openProjectRoot",
-        "title": "Open In Antigravity: 打开所属项目根目录",
+        "command": "openInAntigravity.open",
+        "title": "Open In Antigravity",
         "category": "Antigravity",
         "icon": "$(rocket)"
-      },
-      {
-        "command": "openInAntigravity.openCurrentFolder",
-        "title": "Open In Antigravity: 打开当前文件夹",
-        "category": "Antigravity",
-        "icon": "$(folder-opened)"
-      },
-      {
-        "command": "openInAntigravity.copyProjectRootPath",
-        "title": "复制所属项目根目录路径",
-        "category": "Antigravity",
-        "icon": "$(copy)"
-      },
-      {
-        "command": "openInAntigravity.openTerminalAtProjectRoot",
-        "title": "在项目根目录打开终端",
-        "category": "Antigravity",
-        "icon": "$(terminal)"
       }
     ],
     "menus": {
       "explorer/context": [
         {
-          "command": "openInAntigravity.openProjectRoot",
+          "command": "openInAntigravity.open",
           "when": "resourceScheme == file",
           "group": "navigation@100"
-        },
-        {
-          "command": "openInAntigravity.openCurrentFolder",
-          "when": "resourceScheme == file",
-          "group": "navigation@101"
-        },
-        {
-          "command": "openInAntigravity.copyProjectRootPath",
-          "when": "resourceScheme == file",
-          "group": "navigation@102"
-        },
-        {
-          "command": "openInAntigravity.openTerminalAtProjectRoot",
-          "when": "resourceScheme == file",
-          "group": "navigation@103"
         }
       ],
       "commandPalette": [
         {
-          "command": "openInAntigravity.openProjectRoot"
-        },
-        {
-          "command": "openInAntigravity.openCurrentFolder"
-        },
-        {
-          "command": "openInAntigravity.copyProjectRootPath"
-        },
-        {
-          "command": "openInAntigravity.openTerminalAtProjectRoot"
+          "command": "openInAntigravity.open"
         }
       ]
     },
