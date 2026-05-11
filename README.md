@@ -16,7 +16,7 @@ When both `openInAntigravity.executablePath` and `openInAntigravity.customComman
 | Platform | Launch behavior |
 | --- | --- |
 | Windows | Directly runs Antigravity's Electron CLI entry when installed in a common location; otherwise uses hidden PowerShell `Start-Process` fallback |
-| macOS | First tries `/usr/bin/open -a "Google Antigravity" <path>`, then falls back to `/usr/bin/open -a "Antigravity" <path>` |
+| macOS | First checks common `.app` bundle paths and runs Antigravity's bundled CLI when available; otherwise falls back to `/usr/bin/open -a "Google Antigravity" <path>` and `/usr/bin/open -a "Antigravity" <path>` |
 | Linux | `antigravity <path>` |
 
 ## Settings
@@ -32,7 +32,7 @@ When both `openInAntigravity.executablePath` and `openInAntigravity.customComman
 ```
 
 - `openInAntigravity.executablePath`: Optional Antigravity executable, CLI, or `.app` path.
-- `openInAntigravity.macAppName`: macOS app name used by `open -a`.
+- `openInAntigravity.macAppName`: macOS app name used by `open -a` after common `.app` bundle paths have been tried.
 - `openInAntigravity.customCommand`: Custom launch command with `${path}` placeholder support. Overrides default launch logic.
 - `openInAntigravity.preferWorkspaceRoot`: When enabled, prefer workspace root over `.git` root.
 - `openInAntigravity.showSuccessMessage`: Show a success notification after an action runs.
@@ -46,5 +46,5 @@ npx --yes @vscode/vsce package
 The command generates:
 
 ```text
-open-in-antigravity-0.0.6.vsix
+open-in-antigravity-0.0.7.vsix
 ```

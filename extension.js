@@ -113,6 +113,7 @@ async function openInAntigravity(targetPath) {
   const customCommand = cfg.get("customCommand", "").trim();
   const executablePath = cfg.get("executablePath", "").trim();
   const macAppName = cfg.get("macAppName", "Google Antigravity").trim() || "Google Antigravity";
+  let lastError = null;
 
   try {
     if (customCommand) {
@@ -124,7 +125,7 @@ async function openInAntigravity(targetPath) {
 
     if (executablePath) {
       if (process.platform === "darwin" && executablePath.endsWith(".app")) {
-        await spawnPromise("/usr/bin/open", ["-a", executablePath, targetPath]);
+        await openMacAppBundle(executablePath, targetPath);
       } else {
         await spawnPromise(executablePath, [targetPath]);
       }
@@ -134,11 +135,7 @@ async function openInAntigravity(targetPath) {
     }
 
     if (process.platform === "darwin") {
-      try {
-        await spawnPromise("/usr/bin/open", ["-a", macAppName, targetPath]);
-      } catch (_) {
-        await spawnPromise("/usr/bin/open", ["-a", "Antigravity", targetPath]);
-      }
+      await openOnMac(macAppName, targetPath);
     } else if (process.platform === "win32") {
       const launch = resolveWindowsDefaultLaunch(targetPath);
       await spawnPromise(launch.command, launch.args, launch.options);
@@ -147,14 +144,62 @@ async function openInAntigravity(targetPath) {
     }
 
     info(`已发送到 Antigravity: ${targetPath}`);
-  } catch (_) {
-    const message = `无法自动打开 Antigravity。请在设置里配置 openInAntigravity.executablePath 或 openInAntigravity.customCommand。目标路径: ${targetPath}`;
+  } catch (error) {
+    lastError = error instanceof Error ? error.message : String(error);
+    const message = `无法自动打开 Antigravity。请在设置里配置 openInAntigravity.executablePath 或 openInAntigravity.customCommand。目标路径: ${targetPath}。错误: ${lastError}`;
     vscode.window.showErrorMessage(message, "复制路径").then(async (choice) => {
       if (choice === "复制路径") {
         await vscode.env.clipboard.writeText(targetPath);
       }
     });
   }
+}
+
+async function openOnMac(macAppName, targetPath) {
+  const appBundle = findMacAntigravityAppBundle();
+  if (appBundle) {
+    await openMacAppBundle(appBundle, targetPath);
+    return;
+  }
+
+  try {
+    await spawnPromise("/usr/bin/open", ["-a", macAppName, targetPath]);
+  } catch (_) {
+    await spawnPromise("/usr/bin/open", ["-a", "Antigravity", targetPath]);
+  }
+}
+
+async function openMacAppBundle(appBundle, targetPath) {
+  const cliPath = findMacAntigravityElectronCli(appBundle);
+  if (cliPath) {
+    await spawnPromise(cliPath, [targetPath]);
+    return;
+  }
+
+  await spawnPromise("/usr/bin/open", ["-a", appBundle, targetPath]);
+}
+
+function findMacAntigravityAppBundle() {
+  const home = process.env.HOME || "";
+  const candidates = [
+    "/Applications/Google Antigravity.app",
+    "/Applications/Antigravity.app",
+    path.join(home, "Applications", "Google Antigravity.app"),
+    path.join(home, "Applications", "Antigravity.app")
+  ];
+
+  return candidates.find((candidate) => candidate && fs.existsSync(candidate));
+}
+
+function findMacAntigravityElectronCli(appBundle) {
+  const candidates = [
+    path.join(appBundle, "Contents", "Resources", "app", "bin", "antigravity"),
+    path.join(appBundle, "Contents", "Resources", "app", "bin", "code"),
+    path.join(appBundle, "Contents", "MacOS", "Antigravity"),
+    path.join(appBundle, "Contents", "MacOS", "Google Antigravity")
+  ];
+
+  return candidates.find((candidate) => candidate && fs.existsSync(candidate));
 }
 
 function resolveWindowsDefaultLaunch(targetPath) {

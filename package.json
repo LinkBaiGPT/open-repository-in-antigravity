@@ -2,7 +2,7 @@
   "name": "open-in-antigravity",
   "displayName": "Open In Antigravity",
   "description": "Open the selected folder, file folder, or project root in Antigravity from the Explorer context menu.",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "publisher": "Linkbai",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -65,7 +65,7 @@
         "openInAntigravity.macAppName": {
           "type": "string",
           "default": "Google Antigravity",
-          "description": "macOS app name used by open -a <appName> <folder>. Change to Antigravity if your installed app uses that name."
+          "description": "macOS app name used as a fallback when no common .app bundle path is found. Change to Antigravity if your installed app uses that name."
         },
         "openInAntigravity.customCommand": {
           "type": "string",

@@ -16,7 +16,7 @@ Open In Antigravity 是一个 VS Code 兼容扩展，可在资源管理器右键
 | 平台 | 启动方式 |
 | --- | --- |
 | Windows | 常见安装路径下直接运行 Antigravity 的 Electron CLI 入口；找不到时使用隐藏 PowerShell `Start-Process` 兜底 |
-| macOS | 先执行 `/usr/bin/open -a "Google Antigravity" <path>`，失败后回退到 `/usr/bin/open -a "Antigravity" <path>` |
+| macOS | 优先检查常见 `.app` 路径，并在可用时运行 Antigravity 内置 CLI；否则回退到 `/usr/bin/open -a "Google Antigravity" <path>` 和 `/usr/bin/open -a "Antigravity" <path>` |
 | Linux | `antigravity <path>` |
 
 ## 配置项
@@ -32,7 +32,7 @@ Open In Antigravity 是一个 VS Code 兼容扩展，可在资源管理器右键
 ```
 
 - `openInAntigravity.executablePath`：可选的 Antigravity 可执行文件、CLI 或 `.app` 路径。
-- `openInAntigravity.macAppName`：macOS 上 `open -a` 使用的应用名称。
+- `openInAntigravity.macAppName`：常见 `.app` 路径都不可用时，macOS 上 `open -a` 使用的应用名称。
 - `openInAntigravity.customCommand`：自定义启动命令，支持 `${path}` 占位符；设置后会覆盖默认启动逻辑。
 - `openInAntigravity.preferWorkspaceRoot`：设为 `true` 时优先打开 workspace 根目录，而不是 `.git` 根目录。
 - `openInAntigravity.showSuccessMessage`：执行后是否显示成功提示。
@@ -46,5 +46,5 @@ npx --yes @vscode/vsce package
 打包后会生成：
 
 ```text
-open-in-antigravity-0.0.6.vsix
+open-in-antigravity-0.0.7.vsix
 ```
