@@ -1,6 +1,6 @@
 # Open repository in Antigravity
 
-Open repository in Antigravity 是一个放在 `utils/antigravity-context-menu` 目录下的 VS Code 兼容扩展。
+Open repository in Antigravity 是一个 VS Code 兼容扩展，可在资源管理器右键菜单中用 Antigravity 打开选中的 Git 仓库。
 
 它会在资源管理器右键菜单中增加命令：
 
@@ -56,10 +56,9 @@ macOS 示例：
 
 ## 打包
 
-在扩展目录执行：
+在克隆后的扩展仓库根目录执行：
 
 ```powershell
-cd utils\antigravity-context-menu
 npx --yes @vscode/vsce package
 ```
 

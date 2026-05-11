@@ -1,6 +1,6 @@
 # Open repository in Antigravity
 
-Open repository in Antigravity is a VS Code-compatible extension stored under `utils/antigravity-context-menu`.
+Open repository in Antigravity is a VS Code-compatible extension that adds an Explorer context menu action for opening the selected Git repository in Antigravity.
 
 It adds an Explorer context menu command:
 
@@ -54,10 +54,9 @@ Examples:
 
 ## Build
 
-Run these commands from this extension directory:
+From the cloned extension repository, run:
 
 ```powershell
-cd utils\antigravity-context-menu
 npx --yes @vscode/vsce package
 ```
 
